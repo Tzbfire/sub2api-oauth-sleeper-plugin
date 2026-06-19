@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
-import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -214,7 +213,7 @@ async def _run_job(job: dict[str, Any], args: argparse.Namespace) -> None:
             targets = await _load_targets(conn, args, where_sql, params)
         target_ids = [target.id for target in targets]
         date_counts = _target_date_counts(targets)
-        job.update({"backup_table": backup_table, "target_count": len(targets), "date_counts": date_counts, "message": f"已找到 {len(targets)} 个目标账号"})
+        job.update({"backup_table": backup_table, "target_count": len(targets), "date_counts": date_counts, "message": "目标账号已就绪"})
         if not targets:
             job["state"] = "completed"
             job["finished_at"] = _now()
@@ -223,7 +222,6 @@ async def _run_job(job: dict[str, Any], args: argparse.Namespace) -> None:
         job["state"] = "running"
         job["message"] = "正在调用 Sub2API 测试连接接口"
         loop = asyncio.get_running_loop()
-        started = time.time()
         with ThreadPoolExecutor(max_workers=args.concurrency) as executor:
             tasks = [
                 loop.run_in_executor(
@@ -256,13 +254,13 @@ async def _run_job(job: dict[str, Any], args: argparse.Namespace) -> None:
                     job["failed_accounts"].append(row)
                 job["recent_results"].append(row)
                 job["recent_results"] = job["recent_results"][-200:]
-                job["message"] = f"进度 {job['completed']}/{job['target_count']}，成功 {job['success_count']}，失败 {job['failure_count']}"
+                job["message"] = "任务运行中"
         async with pool().acquire() as conn:
             remaining_total, remaining_counts = await _remaining_counts(conn, job.get("backup_table"), target_ids, args.timezone)
         job["remaining_rate_limited_count"] = remaining_total
         job["remaining_date_counts"] = remaining_counts
         job["state"] = "completed"
-        job["message"] = f"完成：总数 {job['target_count']}，成功 {job['success_count']}，失败 {job['failure_count']}，仍限流 {remaining_total}，耗时 {round(time.time() - started, 1)}s"
+        job["message"] = "任务已完成"
     except Exception as exc:  # noqa: BLE001 - keep UI-visible failure state
         job["state"] = "failed"
         job["message"] = f"任务失败：{type(exc).__name__}: {exc}"

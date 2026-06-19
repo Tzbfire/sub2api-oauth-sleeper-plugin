@@ -61,7 +61,7 @@ class ScanResult(BaseModel):
 class BulkTestTargetsRequest(BaseModel):
     until_date: date
     timezone: str = Field(default="Asia/Shanghai", min_length=1, max_length=64)
-    limit: int = Field(default=200, ge=0, le=100000)
+    limit: int = Field(default=0, ge=0, le=100000)
     platform: str = Field(default="openai", min_length=1, max_length=100)
     account_type: str = Field(default="oauth", min_length=1, max_length=50)
     include_deleted: bool = False
