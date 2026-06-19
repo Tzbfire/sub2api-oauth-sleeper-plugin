@@ -4,60 +4,128 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>OAuth 休眠</title>
-  <link rel="stylesheet" href="/custom/oauth-sleeper/static/style.css?v=20260516-1559" />
+  <link rel="stylesheet" href="static/style.css?v=20260619-bulk-list-layout" />
 </head>
 <body>
-  <main class="wrap">
-    <header class="header">
-      <div>
-        <h1>OAuth 主动休眠</h1>
-        <p>达到总阈值后主动写入 Sub2API rate limit，让账号休眠到官方 reset 时间。</p>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Sub2API 工具</h1>
+        <p>账号休眠与恢复辅助</p>
       </div>
-      <button id="refreshBtn">刷新</button>
-    </header>
+      <nav class="nav">
+        <button id="navSleeper" class="navItem active" data-panel="sleeperPanel">OAuth 自动休眠</button>
+        <button id="navBulk" class="navItem" data-panel="bulkPanel">批量测试限流账号</button>
+      </nav>
+      <button id="refreshBtn" class="refreshFull">刷新当前页</button>
+    </aside>
 
-    <section class="grid cards">
-      <div class="card"><div class="label">启用</div><div id="enabledStat" class="value">-</div></div>
-      <div class="card"><div class="label">总阈值</div><div id="thresholdStat" class="value">-</div></div>
-      <div class="card"><div class="label">扫描间隔</div><div id="intervalStat" class="value">-</div></div>
-      <div class="card"><div class="label">上次扫描</div><div id="lastScanStat" class="value small">-</div></div>
-      <div class="card"><div class="label">上次触发</div><div id="triggeredStat" class="value">-</div></div>
-      <div class="card"><div class="label">休眠账号数</div><div id="sleepingCountStat" class="value">-</div></div>
-    </section>
+    <section class="content">
+      <section id="sleeperPanel" class="featurePanel active">
+        <header class="header">
+          <div>
+            <h1>OAuth 自动休眠</h1>
+            <p>达到总阈值后主动写入 Sub2API rate limit，让账号休眠到官方 reset 时间。</p>
+          </div>
+        </header>
 
-    <section class="panel">
-      <h2>配置</h2>
-      <div class="form">
-        <label class="check"><input id="enabled" type="checkbox" /> 启用主动休眠</label>
-        <label>总阈值 (%)<input id="threshold" type="number" min="1" max="100" step="0.1" /></label>
-        <label>扫描间隔 / 扫描间隙 (秒)<input id="interval" type="number" min="15" max="3600" step="1" /></label>
-        <label>每轮最多休眠账号数<input id="maxSleep" type="number" min="0" max="100" step="1" /></label>
-        <label class="check"><input id="includeOpenai" type="checkbox" /> OpenAI OAuth</label>
-        <label class="check"><input id="includeAnthropic" type="checkbox" /> Anthropic OAuth</label>
-      </div>
-      <div class="actions">
-        <button id="saveBtn">保存配置</button>
-        <button id="scanBtn" class="secondary">立即扫描一次</button>
-      </div>
-      <pre id="message"></pre>
-    </section>
+        <section class="grid cards">
+          <div class="card"><div class="label">启用</div><div id="enabledStat" class="value">-</div></div>
+          <div class="card"><div class="label">总阈值</div><div id="thresholdStat" class="value">-</div></div>
+          <div class="card"><div class="label">扫描间隔</div><div id="intervalStat" class="value">-</div></div>
+          <div class="card"><div class="label">上次扫描</div><div id="lastScanStat" class="value small">-</div></div>
+          <div class="card"><div class="label">上次触发</div><div id="triggeredStat" class="value">-</div></div>
+          <div class="card"><div class="label">休眠账号数</div><div id="sleepingCountStat" class="value">-</div></div>
+        </section>
 
-    <section class="panel">
-      <div class="sectionHead">
-        <h2>当前插件记录的休眠账号 <span id="sleepingTotal" class="muted">加载中…</span></h2>
-        <div class="pager"><button id="sleepingPrev" class="secondary" disabled>上一页</button><span id="sleepingPageInfo">加载中…</span><button id="sleepingNext" class="secondary" disabled>下一页</button></div>
-      </div>
-      <div class="tableWrap"><table><thead><tr><th>ID</th><th>账号</th><th>平台</th><th>窗口</th><th>使用率</th><th>休眠到</th></tr></thead><tbody id="sleepingBody"></tbody></table></div>
-    </section>
+        <section class="panel">
+          <h2>配置</h2>
+          <div class="form">
+            <label class="check"><input id="enabled" type="checkbox" /> 启用主动休眠</label>
+            <label>总阈值 (%)<input id="threshold" type="number" min="1" max="100" step="0.1" /></label>
+            <label>扫描间隔 / 扫描间隙 (秒)<input id="interval" type="number" min="15" max="3600" step="1" /></label>
+            <label>每轮最多休眠账号数<input id="maxSleep" type="number" min="0" max="100" step="1" /></label>
+            <label class="check"><input id="includeOpenai" type="checkbox" /> OpenAI OAuth</label>
+            <label class="check"><input id="includeAnthropic" type="checkbox" /> Anthropic OAuth</label>
+          </div>
+          <div class="actions">
+            <button id="saveBtn">保存配置</button>
+            <button id="scanBtn" class="secondary">立即扫描一次</button>
+          </div>
+          <pre id="message"></pre>
+        </section>
 
-    <section class="panel">
-      <div class="sectionHead">
-        <h2>最近事件 <span id="eventsTotal" class="muted">加载中…</span></h2>
-        <div class="pager"><button id="eventsPrev" class="secondary" disabled>上一页</button><span id="eventsPageInfo">加载中…</span><button id="eventsNext" class="secondary" disabled>下一页</button></div>
-      </div>
-      <div class="tableWrap"><table><thead><tr><th>时间</th><th>ID</th><th>账号</th><th>平台</th><th>窗口</th><th>使用率</th><th>阈值</th><th>休眠到</th></tr></thead><tbody id="eventsBody"></tbody></table></div>
+        <section class="panel">
+          <div class="sectionHead">
+            <h2>当前插件记录的休眠账号 <span id="sleepingTotal" class="muted">加载中…</span></h2>
+            <div class="pager"><button id="sleepingPrev" class="secondary" disabled>上一页</button><span id="sleepingPageInfo">加载中…</span><button id="sleepingNext" class="secondary" disabled>下一页</button></div>
+          </div>
+          <div class="tableWrap"><table><thead><tr><th>ID</th><th>账号</th><th>平台</th><th>窗口</th><th>使用率</th><th>休眠到</th></tr></thead><tbody id="sleepingBody"></tbody></table></div>
+        </section>
+
+        <section class="panel">
+          <div class="sectionHead">
+            <h2>最近事件 <span id="eventsTotal" class="muted">加载中…</span></h2>
+            <div class="pager"><button id="eventsPrev" class="secondary" disabled>上一页</button><span id="eventsPageInfo">加载中…</span><button id="eventsNext" class="secondary" disabled>下一页</button></div>
+          </div>
+          <div class="tableWrap"><table><thead><tr><th>时间</th><th>ID</th><th>账号</th><th>平台</th><th>窗口</th><th>使用率</th><th>阈值</th><th>休眠到</th></tr></thead><tbody id="eventsBody"></tbody></table></div>
+        </section>
+      </section>
+
+      <section id="bulkPanel" class="featurePanel">
+        <header class="header">
+          <div>
+            <h1>批量测试限流账号</h1>
+            <p>先获取当前限流账号列表，再按列表条件调用 Sub2API “测试连接”。成功账号会自动清空限流字段。</p>
+          </div>
+        </header>
+
+        <section class="grid cards">
+          <div class="card"><div class="label">限流账号数</div><div id="bulkTargetCount" class="value">0</div></div>
+          <div class="card"><div class="label">任务状态</div><div id="bulkState" class="value small">idle</div></div>
+          <div class="card"><div class="label">进度</div><div id="bulkProgress" class="value small">0 / 0</div></div>
+          <div class="card"><div class="label">成功</div><div id="bulkOk" class="value">0</div></div>
+          <div class="card"><div class="label">失败</div><div id="bulkFail" class="value">0</div></div>
+          <div class="card"><div class="label">仍限流</div><div id="bulkRemain" class="value">-</div></div>
+        </section>
+
+        <section class="panel">
+          <h2>配置</h2>
+          <div class="form">
+            <label>限流日期 ≤<input id="bulkUntilDate" type="date" /></label>
+            <label>模型<input id="bulkModel" type="text" value="gpt-5.5" /></label>
+            <label>并发<input id="bulkConcurrency" type="number" min="1" max="50" step="1" value="10" /></label>
+            <label>超时(秒)<input id="bulkTimeout" type="number" min="10" max="900" step="1" value="240" /></label>
+            <label>最多显示/测试<input id="bulkLimit" type="number" min="0" max="100000" step="1" value="200" /></label>
+            <label>平台<input id="bulkPlatform" type="text" value="openai" /></label>
+            <label>类型<input id="bulkAccountType" type="text" value="oauth" /></label>
+            <label>时区<input id="bulkTimezone" type="text" value="Asia/Shanghai" /></label>
+            <label class="check"><input id="bulkNoBackup" type="checkbox" /> 不创建备份表</label>
+          </div>
+          <div class="actions">
+            <button id="bulkLoadTargetsBtn">获取限流账号列表</button>
+            <button id="bulkStartBtn">开始测试列表账号</button>
+            <button id="bulkRefreshBtn" class="secondary">刷新任务状态</button>
+            <span id="bulkNotice" class="actionNotice"></span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="sectionHead">
+            <h2>限流账号列表 <span id="bulkTargetsTotal" class="muted">未加载</span></h2>
+          </div>
+          <div class="tableWrap boundedTable"><table><thead><tr><th>ID</th><th>账号</th><th>平台</th><th>状态</th><th>限流时间</th><th>重置时间</th></tr></thead><tbody id="bulkTargetsBody"><tr><td colspan="6">点击“获取限流账号列表”加载</td></tr></tbody></table></div>
+        </section>
+
+        <section class="panel">
+          <div class="sectionHead">
+            <h2>测试结果 <span id="bulkResultsTotal" class="muted">暂无</span></h2>
+          </div>
+          <div class="tableWrap boundedTable"><table><thead><tr><th>ID</th><th>账号</th><th>状态</th><th>原限流时间</th><th>结果</th></tr></thead><tbody id="bulkRecentBody"><tr><td colspan="5">暂无任务</td></tr></tbody></table></div>
+        </section>
+      </section>
     </section>
   </main>
-  <script src="/custom/oauth-sleeper/static/app.js?v=20260516-1559"></script>
+  <script src="static/app.js?v=20260619-bulk-list-layout"></script>
 </body>
 </html>

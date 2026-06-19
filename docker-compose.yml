@@ -6,6 +6,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    ports:
+      - "18090:8080"
     networks:
       - sub2api-network
 

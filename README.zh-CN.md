@@ -391,3 +391,90 @@ node --check app/static/app.js
 ## 许可证
 
 MIT
+
+## 手动批量测试限流账号并自动恢复
+
+部署后可以直接在插件前端页面的「手动批量测试限流账号」区域操作：填写截止日期（例如 `2026-06-17`）、模型 `gpt-5.5`、并发 `10`，点击「开始批量测试」。页面会显示实时进度、成功/失败数量、备份表、失败原因和最近结果。
+
+仓库也提供命令行工具，用来复现 Sub2API 前端“账号操作 → 测试连接”的流程：
+
+- 筛选当前仍在限流中的账号：`rate_limited_at IS NOT NULL AND rate_limit_reset_at > NOW()`
+- 按 `rate_limited_at` 的本地日期筛选“某日期及以前”
+- 调用 Sub2API 管理接口：`POST /api/v1/admin/accounts/:id/test`
+- 默认用 `gpt-5.5`、并发 `10`
+- 测试成功时，Sub2API 后端会自动清除该账号的 `rate_limited_at` / `rate_limit_reset_at`
+- 执行前默认创建一张账号快照备份表，便于审计/回滚参考
+
+### 典型用法
+
+在插件仓库目录执行：
+
+```bash
+cd ~/docker/sub2api-oauth-sleeper-plugin
+./scripts/bulk-test-rate-limited.sh --until-date 2026-06-17 --model gpt-5.5 --concurrency 10
+```
+
+如果只是先看会命中哪些账号，不实际测试：
+
+```bash
+./scripts/bulk-test-rate-limited.sh --until-date 2026-06-17 --dry-run
+```
+
+结果会写到：
+
+```text
+bulk-test-results/<UTC运行时间>/
+├── run.json
+├── targets.json
+├── summary.jsonl
+├── final-summary.json
+└── per-account/
+```
+
+其中 `final-summary.json` 会包含成功数、失败数、仍限流数量、失败原因分组、失败账号列表等。
+
+### 配置
+
+脚本默认通过 Docker Compose 在插件容器内运行，所以 `.env` 中建议使用容器网络地址：
+
+```env
+SUB2API_ADMIN_BASE_URL=http://sub2api:8080
+BULK_TEST_MODEL=gpt-5.5
+BULK_TEST_CONCURRENCY=10
+BULK_TEST_TIMEOUT_SECONDS=240
+BULK_TEST_TIMEZONE=Asia/Shanghai
+BULK_TEST_PLATFORM=openai
+BULK_TEST_ACCOUNT_TYPE=oauth
+```
+
+`SUB2API_ADMIN_API_KEY` 可以留空；留空时工具会从 Sub2API 数据库 `settings.admin_api_key` 读取。
+
+常用参数：
+
+```bash
+# 指定日期及以前，包含当天
+--until-date 2026-06-17
+
+# 并发数
+--concurrency 10
+
+# 单账号超时秒数
+--timeout 240
+
+# 限制最多测试 N 个账号
+--limit 50
+
+# 不创建备份表（不推荐真实库使用）
+--no-backup
+
+# 平台/类型过滤，默认 openai/oauth
+--platform openai
+--account-type oauth
+```
+
+### 注意事项
+
+- 这是主动调用上游的真实连通性测试，会消耗少量请求额度。
+- 成功测试会触发 Sub2API 现有恢复逻辑，自动清空账号限流字段。
+- 失败账号通常需要重新登录/刷新 token，例如 `token_expired` 或 `token_invalidated`。
+- 默认创建的备份表形如：`plugin_bulk_test_rl_le_2026_06_17_YYYYMMDD_HHMMSS`。

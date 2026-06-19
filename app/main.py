@@ -3,15 +3,16 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Query, Request
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .db import init_db, close_db
-from .schemas import SettingsOut, SettingsUpdate, ScanResult, StatusOut, SleeperEventPage
+from .schemas import BulkTestStartRequest, BulkTestTargetsRequest, SettingsOut, SettingsUpdate, ScanResult, StatusOut, SleeperEventPage
 from . import repository as repo
 from . import scanner
+from . import bulk_tester
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -45,6 +46,11 @@ async def security_headers(request, call_next):
 @app.get("/health")
 async def health():
     return {"ok": True}
+
+
+@app.get("/")
+async def root():
+    return RedirectResponse(url="/admin", status_code=307)
 
 
 @app.get("/admin")
@@ -98,6 +104,29 @@ async def events_api(page: int = Query(default=1, ge=1), page_size: int = Query(
 @app.get("/api/sleeping-accounts", response_model=SleeperEventPage)
 async def sleeping_accounts_api(page: int = Query(default=1, ge=1), page_size: int = Query(default=10, ge=1, le=10)):
     return await repo.list_sleeping_accounts_page(page=page, page_size=page_size)
+
+
+@app.post("/api/bulk-test/targets")
+async def bulk_test_targets_api(data: BulkTestTargetsRequest):
+    return await bulk_tester.list_targets(data)
+
+
+@app.get("/api/bulk-test/targets")
+async def bulk_test_last_targets_api():
+    return bulk_tester.get_last_targets()
+
+
+@app.post("/api/bulk-test/start")
+async def bulk_test_start_api(data: BulkTestStartRequest):
+    try:
+        return await bulk_tester.start(data)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/bulk-test/status")
+async def bulk_test_status_api():
+    return bulk_tester.get_status()
 
 
 @app.get("/api/status", response_model=StatusOut)

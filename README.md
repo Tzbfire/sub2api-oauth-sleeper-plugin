@@ -370,3 +370,41 @@ node --check app/static/app.js
 ## License
 
 MIT
+
+## Manual bulk test for rate-limited accounts
+
+After deployment, you can run this from the plugin web UI in the **Manual bulk test** panel: set the cutoff date, model `gpt-5.5`, concurrency `10`, and start the job. The page shows live progress, backup table, failures, and recent results.
+
+This repository also includes a CLI helper that mirrors Sub2API's admin UI account action **Test Connection** flow.
+
+It selects currently rate-limited accounts (`rate_limited_at IS NOT NULL AND rate_limit_reset_at > NOW()`), filters by `rate_limited_at` date, calls `POST /api/v1/admin/accounts/:id/test`, and lets Sub2API's existing successful-test recovery clear `rate_limited_at` / `rate_limit_reset_at`.
+
+Typical use:
+
+```bash
+cd ~/docker/sub2api-oauth-sleeper-plugin
+./scripts/bulk-test-rate-limited.sh --until-date 2026-06-17 --model gpt-5.5 --concurrency 10
+```
+
+Dry-run only:
+
+```bash
+./scripts/bulk-test-rate-limited.sh --until-date 2026-06-17 --dry-run
+```
+
+Results are written to `bulk-test-results/<UTC-run-timestamp>/`, including `final-summary.json`, `summary.jsonl`, target snapshots, and per-account SSE logs. The tool creates a PostgreSQL backup table by default before testing.
+
+Useful environment variables:
+
+```env
+SUB2API_ADMIN_BASE_URL=http://sub2api:8080
+SUB2API_ADMIN_API_KEY=
+BULK_TEST_MODEL=gpt-5.5
+BULK_TEST_CONCURRENCY=10
+BULK_TEST_TIMEOUT_SECONDS=240
+BULK_TEST_TIMEZONE=Asia/Shanghai
+BULK_TEST_PLATFORM=openai
+BULK_TEST_ACCOUNT_TYPE=oauth
+```
+
+If `SUB2API_ADMIN_API_KEY` is empty, the helper reads `settings.admin_api_key` from `DATABASE_URL`.

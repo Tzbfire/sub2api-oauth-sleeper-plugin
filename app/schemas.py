@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 
@@ -54,6 +54,28 @@ class ScanResult(BaseModel):
     scanned: int
     triggered: int
     events: list[SleeperEvent]
+
+
+
+
+class BulkTestTargetsRequest(BaseModel):
+    until_date: date
+    timezone: str = Field(default="Asia/Shanghai", min_length=1, max_length=64)
+    limit: int = Field(default=200, ge=0, le=100000)
+    platform: str = Field(default="openai", min_length=1, max_length=100)
+    account_type: str = Field(default="oauth", min_length=1, max_length=50)
+    include_deleted: bool = False
+
+
+class BulkTestStartRequest(BulkTestTargetsRequest):
+    model: str = Field(default="gpt-5.5", min_length=1, max_length=100)
+    mode: str = Field(default="default", pattern="^(default|compact)$")
+    prompt: str = Field(default="", max_length=4000)
+    concurrency: int = Field(default=10, ge=1, le=50)
+    timeout: int = Field(default=240, ge=10, le=900)
+    no_backup: bool = False
+    sub2api_base_url: str | None = Field(default=None, max_length=500)
+    admin_api_key: str | None = Field(default=None, max_length=500)
 
 
 class StatusOut(BaseModel):

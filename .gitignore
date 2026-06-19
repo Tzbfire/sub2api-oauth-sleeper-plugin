@@ -13,3 +13,6 @@ htmlcov/
 *.log
 .idea/
 .vscode/
+
+# Bulk account-test outputs
+bulk-test-results/
